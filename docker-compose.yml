@@ -1,0 +1,25 @@
+#Cô lập không gian mạng (Network Namespace): Mỗi container trong Docker hoạt động như một máy chủ độc lập với giao diện mạng loopback (127.0.0.1 / localhost) riêng biệt. 
+#Khi ứng dụng Spring Boot bên trong container backend gọi tới localhost:5432, nó đang tự tìm cổng 5432 ở chính bên trong container backend (nơi không có PostgreSQL chạy) nên hệ thống từ chối kết nối ngay lập tức.
+#Cơ chế phân giải tên miền nội bộ (Docker Embedded DNS): Khi khởi chạy bằng Docker Compose, Docker tự động tạo một mạng chung (default bridge network) cho toàn bộ các service khai báo trong file và tích hợp sẵn máy chủ DNS nội bộ. 
+#Máy chủ DNS này ánh xạ tên service thành địa chỉ IP nội bộ của container tương ứng. Do đó, container backend phải gọi đến tên service postgres (cổng nội bộ 5432) để kết nối đúng tới database.
+#File docker-compose.yml sau khi sửa:
+
+version: '3'
+services:
+  backend:
+    image: storex-backend:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/storex
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=secret
+
+  postgres:
+    image: postgres:13
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=storex
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=secret
